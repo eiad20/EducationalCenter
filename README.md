@@ -62,12 +62,12 @@ EducationalCenter.sln
 **Data integrity**
 - All foreign keys use `DeleteBehavior.Restrict`, so records that still have dependents are never silently cascade-deleted.
 - Money columns use `decimal(18,2)`.
-- Each enrollment is intended to have at most one payment (unique index on `Payment.EnrollmentId`).
+- Each enrollment can have at most one payment, enforced by a unique index on `Payment.EnrollmentId`.
 
 **Reporting endpoints**
 - `GET /api/Classes/schedule`: every class with course name, instructor name, capacity, enrolled count, and available seats.
 - `GET /api/Classes/{id}/students`: the roster of a class.
-- `GET /api/Students/{id}/payments`: a student's payment history with class and course names.
+- `GET /api/Students/{id}/payments`: a student's payment history with class and course names, filtered in SQL.
 
 **Centralized error handling**
 
@@ -313,7 +313,7 @@ This is a learning and portfolio project, and these are the gaps I know about:
 - [ ] **No pagination** on list endpoints.
 - [ ] **Enrollment lifecycle:** `Completed` and `Canceled` statuses exist, but there is no endpoint to cancel or complete an enrollment yet.
 - [ ] **Concurrency:** the capacity check is not yet protected against two simultaneous enrollments for the last seat.
-- [ ] **Reporting queries** currently combine data in memory. They should become database-side projections.
+- [ ] **Reporting queries:** a student's payment history is filtered in SQL. The remaining reports (class schedule and roster) should be reviewed and moved to database-side projections wherever they still combine data in memory.
 - [ ] **Deleting records that have dependents** should return a clear `409 Conflict` instead of surfacing a database error.
 - [ ] **Validation** is done by hand in controllers. Moving it to DataAnnotations or FluentValidation would make it consistent.
 
