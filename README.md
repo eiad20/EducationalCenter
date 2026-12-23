@@ -66,8 +66,8 @@ EducationalCenter.sln
 
 **Reporting endpoints**
 - `GET /api/Classes/schedule`: every class with course name, instructor name, capacity, enrolled count, and available seats.
-- `GET /api/Classes/{id}/students`: the roster of a class.
-- `GET /api/Students/{id}/payments`: a student's payment history with class and course names.
+- `GET /api/Classes/{id}/students`: the roster of a class (filtered in SQL via `FindAsync`).
+- `GET /api/Students/{id}/payments`: a student's payment history with class and course names (enrollments, payments, classes, and courses filtered in SQL via `FindAsync`).
 
 **Centralized error handling**
 
@@ -313,7 +313,7 @@ This is a learning and portfolio project, and these are the gaps I know about:
 - [ ] **No pagination** on list endpoints.
 - [ ] **Enrollment lifecycle:** `Completed` and `Canceled` statuses exist, but there is no endpoint to cancel or complete an enrollment yet.
 - [ ] **Concurrency:** the capacity check is not yet protected against two simultaneous enrollments for the last seat.
-- [ ] **Reporting queries** currently combine data in memory. They should become database-side projections.
+- [ ] **Reporting queries** assemble their final DTOs in memory (`GET /api/Classes/schedule` loads all tables via `ListAllAsync()`, while `GET /api/Students/{id}/payments` and `GET /api/Classes/{id}/students` filter in SQL first via `FindAsync()`). Moving them to single database-side projections would avoid extra round-trips.
 - [ ] **Deleting records that have dependents** should return a clear `409 Conflict` instead of surfacing a database error.
 - [ ] **Validation** is done by hand in controllers. Moving it to DataAnnotations or FluentValidation would make it consistent.
 
