@@ -1,6 +1,8 @@
-﻿using EducationalCenter.Core.Entities;
+﻿using System.Data;
+using EducationalCenter.Core.Entities;
 using EducationalCenter.Core.Interfaces;
 using EducationalCenter.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace EducationalCenter.Infrastructure.Repositories;
 
@@ -30,6 +32,46 @@ public class UnitOfWork : IUnitOfWork
     public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         return await _context.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task ExecuteInTransactionAsync(
+        Func<CancellationToken, Task> operation,
+        IsolationLevel isolationLevel = IsolationLevel.ReadCommitted,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_context.Database.IsRelational())
+        {
+            await operation(cancellationToken);
+            return;
+        }
+
+        var strategy = _context.Database.CreateExecutionStrategy();
+        await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync(isolationLevel, cancellationToken);
+            try
+            {
+                await operation(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                throw;
+            }
+        });
+    }
+
+    public async Task<Class?> GetClassForUpdateAsync(int classId, CancellationToken cancellationToken = default)
+    {
+        if (!_context.Database.IsRelational())
+        {
+            return await _context.Classes.FindAsync(new object[] { classId }, cancellationToken);
+        }
+
+        return await _context.Classes
+            .FromSqlInterpolated($"SELECT * FROM Classes WITH (UPDLOCK, HOLDLOCK) WHERE Id = {classId}")
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     public void Dispose()

@@ -52,6 +52,7 @@ EducationalCenter.sln
 - The student and the class must both exist (`404` otherwise).
 - A student cannot enroll in the same class twice (`409 Conflict`). This is also enforced by a unique index on `(StudentId, ClassId)`.
 - A class cannot exceed its capacity. Seats are counted from `Active` enrollments (`400 Bad Request` when full).
+- Concurrent enrollments for the same class are serialized inside a database transaction using a SQL Server row-level update lock (`UPDLOCK, HOLDLOCK`) on the target `Class` row, preventing two simultaneous requests from claiming the last seat without deadlocking.
 
 **Validation**
 - **Courses:** a name is required and the price must be greater than zero.
@@ -312,7 +313,6 @@ This is a learning and portfolio project, and these are the gaps I know about:
 - [ ] **No automated tests** and no CI workflow yet. Planned: xUnit tests for `EnrollmentService`, plus a GitHub Actions build.
 - [ ] **No pagination** on list endpoints.
 - [ ] **Enrollment lifecycle:** `Completed` and `Canceled` statuses exist, but there is no endpoint to cancel or complete an enrollment yet.
-- [ ] **Concurrency:** the capacity check is not yet protected against two simultaneous enrollments for the last seat.
 - [ ] **Reporting queries:** `GET /api/Students/{id}/payments` and `GET /api/Classes/{id}/students` filter in SQL via `FindAsync()` before assembling DTOs in memory, while `GET /api/Classes/schedule` loads all tables via `ListAllAsync()`. Moving them to single database-side projections would avoid extra round-trips.
 - [ ] **Deleting records that have dependents** should return a clear `409 Conflict` instead of surfacing a database error.
 - [ ] **Validation** is done by hand in controllers. Moving it to DataAnnotations or FluentValidation would make it consistent.
